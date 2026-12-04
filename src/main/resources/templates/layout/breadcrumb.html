@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav aria-label="현재 위치" th:fragment="trail(current, parentLabel, parentUrl)">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a th:href="@{/}">홈</a></li>
+        <li class="breadcrumb-item" th:if="${parentLabel != null}"><a th:href="${parentUrl}" th:text="${parentLabel}"></a></li>
+        <li class="breadcrumb-item active" aria-current="page" th:text="${current}"></li>
+    </ol>
+</nav>
+</body>
+</html>

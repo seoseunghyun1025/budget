@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/budget
+    username: postgres
+    password: vhtmxm1101!
+    driver-class-name: org.postgresql.Driver
+  application:
+    name: budget
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.ssh.budget
+  configuration:
+    map-underscore-to-camel-case: true

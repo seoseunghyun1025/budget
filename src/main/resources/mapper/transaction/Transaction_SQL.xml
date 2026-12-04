@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!--
+ * FileName     TmplatMng_SQL.xml
+ * FileTitle    공직자윤리업무시스템 - 안내 템플릿 관리(T_TMPLAT_MNG)
+ * ModifyDate   2026.09.09
+ * Version      1.0
+ * Modifier     shseo
+ * ChangeNote	채번 select 제거 -> insert문에서 시퀀스 삽입
+ -->
+<mapper namespace="com.ssh.budget.transaction.mapper.TransactionMapper">
+    <!-- 공통 검색 조건 (삭제되지 않은 데이터 기준) -->
+    <sql id="searchCondition">
+        WHERE T.DEL_YN = 'N'
+        <if test="searchKeyword != null and searchKeyword != ''">
+            AND (
+                T.MEMO LIKE CONCAT('%', #{searchKeyword}, '%')
+                OR T.TITLE LIKE CONCAT('%', #{searchKeyword}, '%')
+            )
+        </if>
+    </sql>
+
+    <!-- 검색 조건에 맞는 전체 거래 건수 조회 -->
+    <select id="selectTransactionCount" parameterType="BaseSearchVO" resultType="int">
+        /*
+        SQL ID : transaction.selectTransactionCount
+        DESCRIPTION : 거래 내역 건수를 조회한다.
+        */
+        SELECT COUNT(*)
+        FROM TRANSACTIONS T
+        <include refid="searchCondition"/>
+    </select>
+
+    <!-- 거래 내역 목록 -->
+    <select id="selectTransactionList" resultType="TransactionVO">
+        /*
+        SQL ID : transaction.selectTransactionList
+        DESCRIPTION : 거래 내역 목록을 조회한다.
+        */
+        SELECT *
+        FROM(
+            SELECT
+                ROW_NUMBER() OVER (
+                    ORDER BY T.TRANSACTED_AT DESC NULLS LAST, T.TRANSACTION_ID DESC
+                ) AS RNUM,
+                T.TRANSACTION_ID,
+                T.CATEGORY_ID,
+                T.TITLE,
+                T.TYPE,
+                T.AMOUNT,
+                T.PAYMENT_METHOD,
+                T.MEMO,
+                T.TRANSACTED_AT,
+                T.CREATED_AT,
+                T.UPDATED_AT
+            FROM TRANSACTIONS T
+            <include refid="searchCondition"/>
+        ) SUB
+        <!-- NULLS LAST는 정렬할 때 NULL 값을 맨 뒤로 보내는 것 -->
+        ORDER BY SUB.RNUM ASC
+        LIMIT #{resolvedLimit} OFFSET #{resolvedFirstIndex}
+    </select>
+
+    <!--거래 내역 단건 조회-->
+    <select id="selectTransaction" parameterType="long" resultType="TransactionVO">
+        /*
+        SQL ID : transaction.selectTransaction
+        DESCRIPTION : 거래 내역 단건을 조회한다.
+        */
+        SELECT
+        TRANSACTION_ID
+        , CATEGORY_ID
+        , TITLE
+        , TYPE
+        , AMOUNT
+        , PAYMENT_METHOD
+        , MEMO
+        , TRANSACTED_AT
+        , CREATED_AT
+        , UPDATED_AT
+        , DEL_YN
+        FROM TRANSACTIONS
+        WHERE TRANSACTION_ID = #{transactionId}
+        AND DEL_YN = 'N'
+    </select>
+
+    <!--거래 내역 입력-->
+    <insert id="insertTransaction" parameterType="TransactionVO">
+        /*
+        SQL ID : transaction.selectTransactionList
+        DESCRIPTION : 거래 내역을 조회한다.
+        */
+        INSERT INTO TRANSACTIONS(
+            CATEGORY_ID,
+            TITLE,
+            TYPE,
+            AMOUNT,
+            PAYMENT_METHOD,
+            MEMO,
+            TRANSACTED_AT,
+            DEL_YN
+        ) VALUES(
+            #{categoryId},
+            #{title},
+            #{type},
+            #{amount},
+            #{paymentMethod},
+            #{memo},
+            <!--coalesce(값1, 값2, 값3....): 전달한 인자 중 null이 아닌 첫 번째 값을 돌려주는 함수-->
+            COALESCE(#{transactedAt}, CURRENT_TIMESTAMP),
+            #{delYn}
+        )
+    </insert>
+
+    <!--거래 내역 수정-->
+    <update id="updateTransaction" parameterType="TransactionVO">
+        /*
+        SQL ID : transaction.selectTransactionList
+        DESCRIPTION : 거래 내역을 수정한다.
+        */
+        UPDATE TRANSACTIONS
+        SET
+            CATEGORY_ID = #{categoryId},
+            TITLE = #{title},
+            TYPE = #{type},
+            AMOUNT = #{amount},
+            PAYMENT_METHOD = #{paymentMethod},
+            MEMO = #{memo},
+            TRANSACTED_AT = COALESCE(#{transactedAt}, transacted_at),
+            UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE DEL_YN = 'N'
+          AND TRANSACTION_ID = #{transactionId}
+    </update>
+
+    <!--거래 내역 삭제-->
+    <update id="deleteTransaction">
+        /*
+        SQL ID : transaction.deleteTransaction
+        DESCRIPTION : 거래 내역을 삭제한다.
+        */
+        UPDATE TRANSACTIONS
+        SET
+            DEL_YN = 'Y',
+            UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE TRANSACTION_ID = #{transactionId}
+        AND DEL_YN = 'N'
+    </update>
+</mapper>

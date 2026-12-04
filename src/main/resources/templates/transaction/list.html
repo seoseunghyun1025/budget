@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko"
+      th:replace="~{layout/base :: layout('거래 내역', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>거래 내역</title>
+</head>
+<body>
+<section class="bg-body border rounded-3 p-3 p-md-4">
+<nav th:replace="~{layout/breadcrumb :: trail('거래 내역', null, null)}"></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <h1 class="h2 mb-0">거래 내역</h1>
+    <a class="btn btn-success" th:href="@{/transactions/new}">거래 등록</a>
+</div>
+<form class="mb-3" th:action="@{/transactions}" method="get">
+    <label class="form-label" for="keyword">거래명 또는 메모</label>
+    <div class="input-group">
+        <input class="form-control" id="keyword" type="search" name="keyword" th:value="${keyword}">
+        <button class="btn btn-outline-success" type="submit">검색</button>
+    </div>
+</form>
+<p class="text-body-secondary">전체 <span th:text="${totalCount}">0</span>건</p>
+<p class="alert alert-light border" th:if="${#lists.isEmpty(transactions)}">표시할 거래가 없습니다.</p>
+<div class="table-responsive" th:unless="${#lists.isEmpty(transactions)}">
+<table class="table table-hover align-middle">
+    <thead>
+    <tr><th scope="col">거래명</th><th scope="col">구분</th><th scope="col">금액</th></tr>
+    </thead>
+    <tbody>
+    <tr th:each="transaction : ${transactions}">
+        <td><a th:href="@{/transactions/{id}(id=${transaction.transactionId})}" th:text="${transaction.title}"></a></td>
+        <td th:text="${transaction.type}"></td>
+        <td th:text="${transaction.amount}"></td>
+    </tr>
+    </tbody>
+</table>
+</div>
+<nav class="d-flex gap-2" aria-label="페이지" th:if="${page > 1 or hasNext}">
+    <a class="btn btn-outline-secondary" th:if="${page > 1}" th:href="@{/transactions(keyword=${keyword},page=${page - 1})}">이전</a>
+    <a class="btn btn-outline-secondary" th:if="${hasNext}" th:href="@{/transactions(keyword=${keyword},page=${page + 1})}">다음</a>
+</nav>
+</section>
+</body>
+</html>
